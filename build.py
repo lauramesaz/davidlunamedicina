@@ -493,6 +493,58 @@ pagina("todo-incluido.html", "Qué incluye tu precio", "Cirujano, instrumentador
 <section class="sec pegada"><div class="cont">%s%s</div></section>
 %s""" % (mosaico(todos) + '<div style="height:clamp(50px,7vw,90px)"></div>' + cab("La diferencia está en <em>el recibo</em>") + recibo(), mosaico_no(), cab("Cada promo, <em>lado a lado</em>"), tabla_comparativa(), cierre()))
 
+# ============================================================ REVISA TU COTIZACIÓN (vista previa 30-nov-2026, esperando el sí de Laura)
+# Herramienta: la paciente elige su cirugía y marca qué dice la cotización que tiene en la mano.
+# Solo usa lo que ya publica la web (INCLUIDOS, NO_INCLUYE, CIRUGIAS[...]["incluye"]). Sin precios nuevos.
+_rev = {"cirugias": [{"slug": c["slug"], "nombre": c["nombre"], "precio": c["precio"],
+                      "incluye": [{"t": INCLUIDOS[k][0], "d": INCLUIDOS[k][1]} for k in c["incluye"]]} for c in CIRUGIAS],
+        "no": [{"t": t, "d": d} for t, d in NO_INCLUYE]}
+pagina("revisa-tu-cotizacion.html", "Revisa tu cotización: qué incluye y qué no un todo incluido",
+       "Marca lo que dice tu cotización de cirugía y mira qué falta por preguntar antes de pagar: cirujano, quirófano, póliza, bomba de dolor, prenda, implantes, exámenes y más.",
+       hero_interna("Herramienta", "¿Tu cotización <em>trae todo?</em>", "Elige tu cirugía y marca lo que dice la cotización que tienes en la mano. Te mostramos qué falta por preguntar antes de pagar.", ["Revisa tu cotización"]) + """
+<section class="sec pegada"><div class="cont" data-revisa='%s'>
+  %s
+  <div class="chips ver" data-rev-cx style="margin-top:22px"></div>
+  <div style="height:clamp(40px,6vw,70px)"></div>
+  %s
+  <ul class="lista" data-rev-items style="margin-top:18px"></ul>
+  <div style="height:clamp(40px,6vw,70px)"></div>
+  <div class="tarjeta ver" data-rev-resultado aria-live="polite"></div>
+</div></section>
+<section class="banda clara"><div class="cont dos">
+  <div class="fija ver"><h2>Lo que <em>no</em> incluye nuestra promo</h2><p class="bajada" style="margin-top:20px">Estas cosas van aparte. Pregunta por ellas también en cualquier otra cotización.</p></div>
+  <div class="ver">%s</div>
+</div></section>
+<script>
+(function(){
+  var raiz=document.querySelector('[data-revisa]'); if(!raiz) return;
+  var D=JSON.parse(raiz.dataset.revisa), cx=raiz.querySelector('[data-rev-cx]'), items=raiz.querySelector('[data-rev-items]'), res=raiz.querySelector('[data-rev-resultado]');
+  var actual=0, marcas={};
+  function pintarCx(){ cx.innerHTML=D.cirugias.map(function(c,i){return '<button type="button" class="chip'+(i===actual?' on':'')+'" data-i="'+i+'">'+c.nombre+'</button>';}).join(''); }
+  function pintarItems(){
+    var c=D.cirugias[actual];
+    items.innerHTML=c.incluye.map(function(x,i){var m=marcas[i];
+      return '<li><div><b>'+x.t+'</b><span>'+x.d+'</span><span class="chips" style="margin-top:12px">'+
+        '<button type="button" class="chip'+(m==='si'?' on':'')+'" data-k="'+i+'" data-v="si">Sí lo dice</button>'+
+        '<button type="button" class="chip'+(m==='no'?' on':'')+'" data-k="'+i+'" data-v="no">No lo dice</button></span></div></li>';}).join('');
+    pintarRes();
+  }
+  function pintarRes(){
+    var c=D.cirugias[actual], faltan=c.incluye.filter(function(x,i){return marcas[i]!=='si';});
+    var hechas=Object.keys(marcas).length;
+    if(!hechas){res.innerHTML='<h3>Tu resultado</h3><p>Marca cada punto según lo que dice tu cotización.</p>';return;}
+    if(!faltan.length){res.innerHTML='<h3>Tu cotización nombra todo</h3><p>Trae lo mismo que nuestra promo de '+c.nombre.toLowerCase()+'. Pide que te lo dejen por escrito y pregunta también por lo de abajo.</p>';return;}
+    res.innerHTML='<h3>Pregunta esto antes de pagar ('+faltan.length+')</h3><ul class="lista no" style="margin-top:14px">'+
+      faltan.map(function(x){return '<li><div><b>¿Incluye '+x.t.charAt(0).toLowerCase()+x.t.slice(1)+'?</b></div></li>';}).join('')+
+      '</ul><p style="margin-top:16px">En nuestra promo de '+c.nombre.toLowerCase()+' todo esto ya va dentro del precio total publicado: <b>'+c.precio+'</b>.</p>';
+  }
+  cx.addEventListener('click',function(e){var b=e.target.closest('[data-i]'); if(!b) return; actual=+b.dataset.i; marcas={}; pintarCx(); pintarItems();});
+  items.addEventListener('click',function(e){var b=e.target.closest('[data-k]'); if(!b) return; marcas[b.dataset.k]=b.dataset.v; pintarItems();});
+  pintarCx(); pintarItems();
+})();
+</script>
+%s""" % (escape(json.dumps(_rev, ensure_ascii=False), quote=True), cab("1. ¿Qué cirugía <em>te cotizaron?</em>"), cab("2. ¿Qué dice <em>tu cotización?</em>", "Marca “Sí lo dice” solo si aparece escrito."), lista_libre(NO_INCLUYE, no=True), cierre()))
+
 # ============================================================ SEGURIDAD
 ALERTAS = [
     ("Precio sin detalle", "Si no te dicen por escrito qué incluye, lo que falta aparece después."),

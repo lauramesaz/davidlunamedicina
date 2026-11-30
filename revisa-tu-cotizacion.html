@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/styles.css?v=1796062166">
+<link rel="stylesheet" href="assets/styles.css?v=1796062255">
 </head>
 <body>
 <header class="cab"><div class="barra">
@@ -66,7 +66,7 @@
     if(!hechas){res.innerHTML='<h3>Tu resultado</h3><p>Marca cada punto según lo que dice tu cotización.</p>';return;}
     if(!faltan.length){res.innerHTML='<h3>Tu cotización nombra todo</h3><p>Trae lo mismo que nuestra promo de '+c.nombre.toLowerCase()+'. Pide que te lo dejen por escrito y pregunta también por lo de abajo.</p>';return;}
     res.innerHTML='<h3>Pregunta esto antes de pagar ('+faltan.length+')</h3><ul class="lista no" style="margin-top:14px">'+
-      faltan.map(function(x){return '<li><div><b>¿Incluye '+x.t.charAt(0).toLowerCase()+x.t.slice(1)+'?</b></div></li>';}).join('')+
+      faltan.map(function(x){return '<li><div><b>¿Incluye '+(x.t.charAt(0).toLowerCase()+x.t.slice(1)).replace(/ en Q2$/,'')+'?</b></div></li>';}).join('')+
       '</ul><p style="margin-top:16px">En nuestra promo de '+c.nombre.toLowerCase()+' todo esto ya va dentro del precio total publicado: <b>'+c.precio+'</b>.</p>';
   }
   cx.addEventListener('click',function(e){var b=e.target.closest('[data-i]'); if(!b) return; actual=+b.dataset.i; marcas={}; pintarCx(); pintarItems();});
@@ -88,6 +88,6 @@
 </div></footer>
 <div class="accion"><div class="t"><b>Agenda tu valoración</b><span>Primer paso · $200.000</span></div><a class="btn pri ch" href="valoracion">Agendar</a></div>
 <nav class="tabs" aria-label="Navegación rápida"><a href="./" class=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Inicio</a><a href="cirugias" class=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v4M12 16v4M4 12h4M16 12h4M7 7l2 2M15 15l2 2M17 7l-2 2M9 15l-2 2"/></svg>Cirugías</a><a href="valoracion" class="centro-tab"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Agendar</a><a href="todo-incluido" class=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>Incluye</a><a href="preguntas-frecuentes" class=""><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 10a3 3 0 1 1 4 3c-1 .5-1 1-1 2M12 18v.5"/></svg>Dudas</a></nav>
-<script src="assets/app.js?v=1796062166"></script>
+<script src="assets/app.js?v=1796062255"></script>
 </body>
 </html>

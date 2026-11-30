@@ -536,7 +536,7 @@ pagina("revisa-tu-cotizacion.html", "Revisa tu cotización: qué incluye y qué 
     if(!hechas){res.innerHTML='<h3>Tu resultado</h3><p>Marca cada punto según lo que dice tu cotización.</p>';return;}
     if(!faltan.length){res.innerHTML='<h3>Tu cotización nombra todo</h3><p>Trae lo mismo que nuestra promo de '+c.nombre.toLowerCase()+'. Pide que te lo dejen por escrito y pregunta también por lo de abajo.</p>';return;}
     res.innerHTML='<h3>Pregunta esto antes de pagar ('+faltan.length+')</h3><ul class="lista no" style="margin-top:14px">'+
-      faltan.map(function(x){return '<li><div><b>¿Incluye '+x.t.charAt(0).toLowerCase()+x.t.slice(1)+'?</b></div></li>';}).join('')+
+      faltan.map(function(x){return '<li><div><b>¿Incluye '+(x.t.charAt(0).toLowerCase()+x.t.slice(1)).replace(/ en Q2$/,'')+'?</b></div></li>';}).join('')+
       '</ul><p style="margin-top:16px">En nuestra promo de '+c.nombre.toLowerCase()+' todo esto ya va dentro del precio total publicado: <b>'+c.precio+'</b>.</p>';
   }
   cx.addEventListener('click',function(e){var b=e.target.closest('[data-i]'); if(!b) return; actual=+b.dataset.i; marcas={}; pintarCx(); pintarItems();});

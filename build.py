@@ -131,7 +131,7 @@ def pagina(archivo, titulo, descripcion, cuerpo, accion=None, corto=None, corto_
   <div class="cols">
     <div><a class="marca" href="index.html">%(marca)s</a><p class="bajada" style="font-size:15px;margin-top:14px;max-width:340px">Promos de cirugía plástica con un solo precio: lo que ves es lo que pagas.</p><a class="btn ch" style="display:inline-flex;margin-top:8px" href="%(wa)s" target="_blank" rel="noopener">WhatsApp %(tel)s</a></div>
     <div><h4>Cirugías</h4>%(pie_cx)s<a href="cirugias.html">Comparar promos</a></div>
-    <div><h4>Información</h4><a href="todo-incluido.html">Qué incluye tu precio</a><a href="formas-de-pago.html">Formas de pago</a><a href="otra-ciudad.html">Vienes de otra ciudad</a><a href="nosotros.html">Nosotros</a><a href="preguntas-frecuentes.html">Preguntas frecuentes</a><a href="https://noon.clinic/">noon Clinic, clínica aliada en Medellín</a></div>
+    <div><h4>Información</h4><a href="todo-incluido.html">Qué incluye tu precio</a><a href="revisa-tu-cotizacion.html">Revisa tu cotización</a><a href="formas-de-pago.html">Formas de pago</a><a href="otra-ciudad.html">Vienes de otra ciudad</a><a href="nosotros.html">Nosotros</a><a href="preguntas-frecuentes.html">Preguntas frecuentes</a><a href="https://noon.clinic/">noon Clinic, clínica aliada en Medellín</a></div>
   </div>
   <a class="btn tc" href="terminos-y-condiciones.html">Términos y condiciones →</a>
   <p class="fin">La información de este sitio es orientativa y no reemplaza una consulta médica. Toda cirugía tiene riesgos y los resultados varían de una persona a otra.<span style="display:block;margin-top:10px">Web y SEO: <a href="https://posicion-seo.com/" style="text-decoration:none">Visibla</a></span></p>
@@ -422,6 +422,7 @@ pagina("index.html", "Promos de cirugía plástica con todo incluido",
        })
 
 # ============================================================ CIRUGÍAS (resumen + comparador)
+REVISA_ENLACE = '<div class="fila-btn ver" style="margin-top:28px"><a class="enlace" href="revisa-tu-cotizacion.html">¿Tienes otra cotización? Revisa si trae todo →</a></div>'   # 30-nov-2026, aprobado por Laura
 pagina("cirugias.html", "Las 4 promos de cirugía", "Compara las promos de mamoplastia de aumento, mastopexia con y sin implantes y lipo: precio, duración y qué incluye cada una.",
        hero_interna("Cirugías", "Cuatro promos, <em>un solo precio</em> cada una", "Compara qué trae cada cirugía y entra a la que te interesa.", ["Cirugías"]) + """
 <section class="sec pegada"><div class="cont"><div class="rejilla r2 desliza">%s</div><p class="deslizar">Desliza para ver las 4 →</p></div></section>
@@ -434,7 +435,7 @@ pagina("cirugias.html", "Las 4 promos de cirugía", "Compara las promos de mamop
   </div>
   <div class="aviso ver"><div><b>¿Dudas entre dos?</b> Eso se resuelve en la valoración: nuestros cirujanos te dicen cuál es la tuya.</div></div>
 </div></section>
-%s""" % (promos(), cab("Compara <em>lado a lado</em>", "En todas, la misma seguridad. Lo que cambia es la cirugía."), tabla_comparativa(),
+%s""" % (promos(), cab("Compara <em>lado a lado</em>", "En todas, la misma seguridad. Lo que cambia es la cirugía."), tabla_comparativa() + REVISA_ENLACE,
          cab("¿Cuál es <em>para ti</em>?"), cierre()))
 
 # ============================================================ UNA PÁGINA POR CIRUGÍA
@@ -491,9 +492,9 @@ pagina("todo-incluido.html", "Qué incluye tu precio", "Cirujano, instrumentador
   <div class="ver">%s</div>
 </div></section>
 <section class="sec pegada"><div class="cont">%s%s</div></section>
-%s""" % (mosaico(todos) + '<div style="height:clamp(50px,7vw,90px)"></div>' + cab("La diferencia está en <em>el recibo</em>") + recibo(), mosaico_no(), cab("Cada promo, <em>lado a lado</em>"), tabla_comparativa(), cierre()))
+%s""" % (mosaico(todos) + '<div style="height:clamp(50px,7vw,90px)"></div>' + cab("La diferencia está en <em>el recibo</em>") + recibo(), mosaico_no(), cab("Cada promo, <em>lado a lado</em>"), tabla_comparativa() + REVISA_ENLACE, cierre()))
 
-# ============================================================ REVISA TU COTIZACIÓN (vista previa 30-nov-2026, esperando el sí de Laura)
+# ============================================================ REVISA TU COTIZACIÓN (30-nov-2026; Laura aprobó publicarla: "Sí, publícalos")
 # Herramienta: la paciente elige su cirugía y marca qué dice la cotización que tiene en la mano.
 # Solo usa lo que ya publica la web (INCLUIDOS, NO_INCLUYE, CIRUGIAS[...]["incluye"]). Sin precios nuevos.
 _rev = {"cirugias": [{"slug": c["slug"], "nombre": c["nombre"], "precio": c["precio"],

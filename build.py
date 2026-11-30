@@ -31,8 +31,59 @@ def tc_aviso(titulo="Devoluciones: se retiene el %s" % RETENCION, texto=None):
     return '<div class="tc-caja"><div><span class="tc-ceja">Importante · léelo antes de pagar</span><h2>%s</h2><p>%s</p></div><a class="btn tc" href="terminos-y-condiciones.html">Leer términos y condiciones →</a></div>' % (titulo, texto)
 
 
-def pagina(archivo, titulo, descripcion, cuerpo, accion=None):
-    """accion = (título, subtítulo, texto botón, enlace) para la barra fija inferior."""
+PAGINAS = []  # (archivo, título) de cada página generada: alimenta sitemap.xml y llms.txt
+
+
+def url_de(archivo):
+    return SITIO + "/" + ("" if archivo == "index.html" else archivo[:-5])
+
+
+def en_corto(texto):
+    """Bloque visible 'En corto' (respuesta directa para Google y las IA) + fecha de actualización."""
+    return ('<section class="sec pegada" style="padding-bottom:clamp(40px,5vw,64px)"><div class="cont angosto"><div class="aviso en-corto"><div><b>En corto.</b> %s'
+            '<span style="display:block;margin-top:8px;font-size:13px;color:var(--tenue)">Actualizado: <time datetime="%s">%s</time></span></div></div></div></section>') % (texto, ACTUALIZADO_ISO, ACTUALIZADO)
+
+
+ORG_ID = SITIO + "/#organizacion"
+ORG = {
+    "@type": "MedicalOrganization", "@id": ORG_ID, "name": NOMBRE,
+    "alternateName": ["davidlunamedicina.com", "David Luna medicina", "Cirugía Todo Incluido"],
+    "url": SITIO + "/", "telephone": TELEFONO, "description": QUIEN, "disambiguatingDescription": DESAMBIGUA,
+    "medicalSpecialty": "PlasticSurgery", "isAcceptingNewPatients": True,
+    "areaServed": [{"@type": "City", "name": c, "containedInPlace": {"@type": "Country", "name": "Colombia"}} for c in CIUDADES],
+    "contactPoint": {"@type": "ContactPoint", "telephone": TELEFONO, "contactType": "customer service", "availableLanguage": "es", "url": "https://wa.me/" + WHATSAPP},
+    "knowsAbout": [c["nombre"] for c in CIRUGIAS],
+}
+
+
+def json_ld(archivo, titulo, descripcion, extra=None):
+    url = url_de(archivo)
+    grafo = [ORG,
+             {"@type": "WebSite", "@id": SITIO + "/#sitio", "url": SITIO + "/", "name": NOMBRE, "inLanguage": "es-CO", "publisher": {"@id": ORG_ID}},
+             {"@type": "WebPage", "@id": url + "#pagina", "url": url, "name": titulo, "description": descripcion, "inLanguage": "es-CO",
+              "isPartOf": {"@id": SITIO + "/#sitio"}, "about": {"@id": ORG_ID}, "dateModified": ACTUALIZADO_ISO}]
+    if extra:
+        grafo.append(extra)
+        grafo[2]["mainEntity"] = {"@id": extra["@id"]}
+    return json.dumps({"@context": "https://schema.org", "@graph": grafo}, ensure_ascii=False).replace("</", "<\\/")
+
+
+def pagina(archivo, titulo, descripcion, cuerpo, accion=None, corto=None, corto_tras=1, ld_extra=None):
+    """accion = (título, subtítulo, texto botón, enlace) para la barra fija inferior.
+    corto = texto del bloque 'En corto', que va después de la sección número corto_tras."""
+    if corto is None and archivo in EN_CORTO:
+        corto, corto_tras = EN_CORTO[archivo]
+    if ld_extra is None:
+        ld_extra = LD_EXTRA.get(archivo)
+    if NOMBRE not in titulo:
+        titulo = titulo + " · " + NOMBRE
+    PAGINAS.append((archivo, titulo))
+    if corto:
+        pos = -1
+        for _ in range(corto_tras):
+            pos = cuerpo.index("</section>", pos + 1)
+        pos += len("</section>")
+        cuerpo = cuerpo[:pos] + "\n" + en_corto(corto) + cuerpo[pos:]
     activo = lambda h: ' class="activo"' if h == archivo else ""
     menu_cx = "".join('<a href="%s.html">%s <span>%s</span></a>' % (c["slug"], c["nombre"], c["precio"]) for c in CIRUGIAS)
     nav = "".join('<a href="%s"%s>%s</a>' % (h, activo(h), t) for h, t in NAV)
@@ -47,6 +98,14 @@ def pagina(archivo, titulo, descripcion, cuerpo, accion=None):
 <title>%(titulo)s</title>
 <meta name="description" content="%(desc)s">
 <meta name="theme-color" content="#fbfbf9">
+<link rel="canonical" href="%(url)s">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_CO">
+<meta property="og:site_name" content="%(nombre)s">
+<meta property="og:title" content="%(titulo)s">
+<meta property="og:description" content="%(desc)s">
+<meta property="og:url" content="%(url)s">
+<script type="application/ld+json">%(ld)s</script>
 <script>document.documentElement.className="js"</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -83,6 +142,7 @@ def pagina(archivo, titulo, descripcion, cuerpo, accion=None):
 </body>
 </html>
 """ % {
+        "url": url_de(archivo), "nombre": NOMBRE, "ld": json_ld(archivo, titulo, descripcion, ld_extra),
         "titulo": escape(titulo), "desc": escape(descripcion), "cuerpo": cuerpo, "nav": nav, "menu_cx": menu_cx, "v": V,
         "tabs": "".join('<a href="%s" class="%s"><svg viewBox="0 0 24 24" aria-hidden="true">%s</svg>%s</a>' % (h, ("centro-tab" if h == "valoracion.html" else "activo" if (h == archivo or (h == "cirugias.html" and archivo[:-5] in CX)) else ""), ICONOS[i], t)
                         for h, i, t in [("index.html", "casa", "Inicio"), ("cirugias.html", "brillo", "Cirugías"), ("valoracion.html", "calendario", "Agendar"), ("todo-incluido.html", "lista", "Incluye"), ("preguntas-frecuentes.html", "duda", "Dudas")]),
@@ -260,6 +320,49 @@ def recibo():
   <div class="recibo otros ver"><h3>En otros lugares</h3><ul><li><span>“Precio de la cirugía”</span><span>$ ?</span></li>%s</ul><div class="total"><span>Total</span><b>Sorpresa</b></div><p class="nota-r">Te dan un número… y los extras aparecen después.</p></div>
   <div class="recibo aqui ver"><h3>Aquí · %s</h3><ul>%s</ul><div class="total"><span>Total</span><b>%s</b></div><p class="nota-r">Lo que ves es lo que pagas.</p></div>
 </div>""" % (otros, c["nombre"], aqui, c["precio"])
+
+
+# ---------- Respuestas directas "En corto" (solo hechos ya publicados en el sitio) ----------
+def _y(items):
+    return ", ".join(items[:-1]) + " y " + items[-1]
+
+
+def _incluye(c):
+    return _y([INCLUIDOS[k][0].lower() if k != "quirofano" else "quirófano en " + SEDE_QX for k in c["incluye"]])
+
+
+_PRECIOS = _y(["%s %s" % (c["nombre"].lower(), c["precio"]) for c in CIRUGIAS])
+EN_CORTO = {  # archivo: (texto, después de qué sección va)
+    "index.html": ("<strong>%s</strong> (davidlunamedicina.com) ofrece promos de cirugía plástica con todo incluido para pacientes de Medellín, Bogotá y otras ciudades: %s. "
+                   "Te operan nuestros cirujanos plásticos en quirófano en %s, con póliza de complicaciones y bomba de dolor incluidas. Todo empieza con una cita de valoración de %s." % (NOMBRE, _PRECIOS, SEDE_QX, VALORACION), 2),
+    "cirugias.html": ("Estas son las 4 promos de %s: %s. Cada precio es total e incluye cirujano plástico, instrumentador, quirófano en %s, póliza de complicaciones, bomba de dolor y prenda posquirúrgica; "
+                      "los implantes van en el aumento y en la mastopexia con implantes, y los masajes en la lipo." % (NOMBRE, _PRECIOS, SEDE_QX), 1),
+    "todo-incluido.html": ("En %s el precio de cada promo es el precio total: cirujano plástico, instrumentador, quirófano en %s, póliza de complicaciones, bomba de dolor y prenda posquirúrgica, más implantes o masajes según la cirugía. "
+                           "No incluye la cita de valoración (%s), los exámenes prequirúrgicos, los medicamentos para tomar en casa ni el viaje si vienes de otra ciudad." % (NOMBRE, SEDE_QX, VALORACION), 1),
+    "seguridad.html": ("En %s todas las cirugías se hacen en quirófano en %s, nunca en consultorio, con exámenes prequirúrgicos obligatorios, póliza de complicaciones y bomba de dolor incluidas, y controles con nuestros cirujanos plásticos hasta el alta." % (NOMBRE, SEDE_QX), 1),
+    "nosotros.html": (QUIEN + " Te operan nuestros cirujanos plásticos, con un equipo completo de instrumentador y personal de salas de cirugía, en quirófano en %s. Precio completo desde el principio y, si no eres candidata, te lo decimos. No tenemos relación con médicos de nombre parecido en otros países." % SEDE_QX, 1),
+    "otra-ciudad.html": ("%s atiende pacientes de Medellín, Bogotá, otras ciudades de Colombia y el exterior. Si viajas, te ayudamos a que la valoración, la cirugía en %s y los controles te queden en un solo viaje; "
+                         "como guía, te quedas de 1 a 2 semanas tras una cirugía de seno y de 2 a 3 tras una lipo." % (NOMBRE, SEDE_QX), 1),
+    "tu-proceso.html": ("En %s el camino es: cita de valoración (%s, no abonable), exámenes prequirúrgicos, abono para separar tu fecha, preparación, cirugía en quirófano en %s, recuperación en casa y controles con tu cirujano hasta el alta." % (NOMBRE, VALORACION, SEDE_QX), 1),
+    "formas-de-pago.html": ("En %s pagas primero la cita de valoración (%s, no abonable ni reembolsable); luego separas tu fecha con un abono y pagas el saldo antes de la cirugía. "
+                            "Si desistes, se devuelve lo abonado con una retención del %s, y la cirugía debe hacerse antes del %s." % (NOMBRE, VALORACION, RETENCION, FECHA_LIMITE), 1),
+    "preguntas-frecuentes.html": ("Aquí están las respuestas de %s sobre precios, seguridad, recuperación, implantes, requisitos y pagos de nuestras promos de cirugía plástica todo incluido para pacientes de Medellín y Bogotá." % NOMBRE, 1),
+}
+for _c in CIRUGIAS:
+    EN_CORTO[_c["slug"] + ".html"] = (
+        "En %s la %s cuesta <strong>%s con todo incluido</strong>: %s. La hacen nuestros cirujanos plásticos en quirófano en %s (%s), para pacientes de Medellín, Bogotá y otras ciudades. "
+        "El primer paso es la cita de valoración (%s, no abonable)." % (NOMBRE, _c["nombre"].lower(), _c["precio"], _incluye(_c), SEDE_QX, _c["duracion"], VALORACION), 1)
+
+LD_EXTRA = {}
+for _c in CIRUGIAS:
+    _u = SITIO + "/" + _c["slug"]
+    LD_EXTRA[_c["slug"] + ".html"] = {
+        "@type": "Service", "@id": _u + "#servicio", "name": _c["nombre"] + " todo incluido", "serviceType": _c["nombre"],
+        "category": "Cirugía plástica", "description": _c["intro"], "provider": {"@id": SITIO + "/#organizacion"},
+        "areaServed": [{"@type": "City", "name": x} for x in CIUDADES],
+        "offers": {"@type": "Offer", "price": re.sub(r"[^0-9]", "", _c["precio"]), "priceCurrency": "COP", "url": _u,
+                   "description": "Precio total con todo incluido: " + _incluye(_c) + ". No incluye la cita de valoración (" + VALORACION + ")."},
+    }
 
 
 # ============================================================ INICIO
@@ -494,7 +597,7 @@ pagina("preguntas-frecuentes.html", "Preguntas frecuentes", "Todas las respuesta
 %s""" % (filtros, acordeon(FAQ, filtrable=True), cierre("¿No encontraste <em>tu pregunta</em>?", preguntar=True)))
 
 # ============================================================ NOSOTROS
-pagina("nosotros.html", "Nosotros", "Nuestros cirujanos, nuestra forma de trabajar y por qué la seguridad va primero.",
+pagina("nosotros.html", "Nosotros: qué es David Luna Medicina", "Nuestros cirujanos, nuestra forma de trabajar y por qué la seguridad va primero.",
        hero_interna("Nosotros", "Estética sí, pero <em>nunca a costa de tu salud</em>", "Trabajamos con una idea simple: verte mejor no debería ponerte en riesgo.", ["Nosotros"]) + """
 <section class="sec pegada"><div class="cont dos">
   <div class="fija ver"><span class="etiqueta">Quién te opera</span><h2>Nuestros <em>cirujanos</em></h2></div>
@@ -552,5 +655,62 @@ pagina("terminos-y-condiciones.html", "Términos y condiciones", "Condiciones de
   <div class="prosa terminos">%s</div>
 </div></section>
 """ % ("".join("<li>%s</li>" % x for x in RESUMEN_TC), indice, bloques))
+
+# ============================================================ ROBOTS, SITEMAP, LLMS.TXT (para Google, Bing y las IA)
+# Las landings de pauta (carpeta l/) NO van aquí: son noindex y las maneja landings.py.
+def _guardar(nombre, texto):
+    with open(os.path.join(AQUI, nombre), "w", encoding="utf-8") as f:
+        f.write(texto)
+    print("✓", nombre)
+
+
+INDEXNOW_LLAVE = "6792eb66eccd4c209277d133273bc0d1"
+_guardar(INDEXNOW_LLAVE + ".txt", INDEXNOW_LLAVE)
+
+ROBOTS_IA = ["Googlebot", "Bingbot", "GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-SearchBot", "Claude-User",
+             "PerplexityBot", "Perplexity-User", "Google-Extended", "Applebot", "Applebot-Extended", "DuckDuckBot"]
+_guardar("robots.txt", "# %s · todos los buscadores e IA son bienvenidos\n\n" % NOMBRE
+         + "".join("User-agent: %s\nAllow: /\n\n" % r for r in ROBOTS_IA)
+         + "User-agent: *\nAllow: /\n\nSitemap: %s/sitemap.xml\n" % SITIO)
+
+PRIORIDAD = {"index.html": "1.0", "cirugias.html": "0.9"}
+_guardar("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+         + "".join("  <url><loc>%s</loc><lastmod>%s</lastmod><priority>%s</priority></url>\n" % (
+             url_de(a), ACTUALIZADO_ISO, PRIORIDAD.get(a, "0.8" if a[:-5] in CX else "0.6")) for a, _ in PAGINAS)
+         + "</urlset>\n")
+
+_txt = lambda s: re.sub(r"<[^>]+>", "", s).replace("&nbsp;", " ")
+llms = ["# %s" % NOMBRE, "", "> " + QUIEN + " Te operan nuestros cirujanos plásticos en quirófano en %s. Precio total con todo incluido; el primer paso es una cita de valoración de %s (no abonable)." % (SEDE_QX, VALORACION), "",
+        DESAMBIGUA, "",
+        "- Sitio web: %s/" % SITIO, "- WhatsApp: %s (https://wa.me/%s)" % (TELEFONO, WHATSAPP), "- Atiende pacientes de: Medellín, Bogotá, otras ciudades de Colombia y del exterior",
+        "- Dónde se opera: salas de cirugía de %s (nunca en consultorio)" % SEDE_QX, "- Quién opera: nuestros cirujanos plásticos (los conoces en la valoración)",
+        "- Información completa para IA: %s/llms-full.txt" % SITIO, "- Actualizado: %s" % ACTUALIZADO_ISO, "",
+        "## Cirugías y precios (precio total, todo incluido)", ""]
+llms += ["- [%s](%s/%s): %s (%s). Incluye %s." % (c["nombre"], SITIO, c["slug"], c["precio"], c["duracion"], _incluye(c)) for c in CIRUGIAS]
+llms += ["- [Comparar las 4 promos](%s/cirugias)" % SITIO, "", "## Información para la paciente", ""]
+llms += ["- [%s](%s)" % (_txt(tt).replace(" · " + NOMBRE, ""), url_de(a)) for a, tt in PAGINAS if a not in ("index.html",) and a[:-5] not in CX and a != "cirugias.html"]
+llms += ["", "## Preguntas frecuentes", ""]
+llms += ["- %s %s" % (q, _txt(r)) for cat, q, r, _ in FAQ if cat in ("Quiénes somos", "Precio")]
+llms += ["", "Todas las preguntas: %s/preguntas-frecuentes" % SITIO, ""]
+_guardar("llms.txt", "\n".join(llms))
+
+full = ["# %s · información completa" % NOMBRE, "", QUIEN, "", DESAMBIGUA, "",
+        "Sitio: %s/ · WhatsApp %s · Actualizado: %s" % (SITIO, TELEFONO, ACTUALIZADO_ISO), "",
+        "Toda la información es orientativa y no reemplaza una consulta médica. Toda cirugía tiene riesgos y los resultados varían de una persona a otra.", ""]
+for c in CIRUGIAS:
+    full += ["## %s · %s todo incluido" % (c["nombre"], c["precio"]), "", "Página: %s/%s" % (SITIO, c["slug"]), "", c["intro"], "",
+             "- Duración: %s" % c["duracion"], "- Incapacidad aprox.: %s" % RAPIDOS[c["slug"]][0], "- Resultado final: %s" % RAPIDOS[c["slug"]][1], "",
+             "### Qué incluye el precio", ""] + ["- %s: %s" % INCLUIDOS[k] for k in c["incluye"]] + ["", "### Es para ti si", ""] + ["- " + x for x in c["para_ti"]] + [
+             "", "Ojo: " + c["ojo"], "", "### Cómo es la cirugía", ""] + c["como_es"] + ["", "### Recuperación (tiempos de guía; tu cirujano te da los exactos)", ""] + [
+             "- %s: %s" % x for x in c["recuperacion"]] + [""]
+full += ["## Lo que no incluye ninguna promo", ""] + ["- %s: %s" % x for x in NO_INCLUYE] + ["", "## El proceso, paso a paso", ""] + [
+    "%d. %s: %s" % (i, a, b) for i, (a, b) in enumerate(PROCESO, 1)] + ["", "## Pagos y devoluciones (resumen de los términos)", ""] + [
+    "- " + _txt(x) for x in RESUMEN_TC] + ["- Términos completos: %s/terminos-y-condiciones" % SITIO, "", "## Preguntas frecuentes", ""]
+for cat in CATS:
+    full += ["### " + cat, ""]
+    for cc, q, r, _ in FAQ:
+        if cc == cat:
+            full += ["**%s**" % q, _txt(r), ""]
+_guardar("llms-full.txt", "\n".join(full))
 
 print("\nListo. %d preguntas frecuentes, %d cirugías." % (len(FAQ), len(CIRUGIAS)))

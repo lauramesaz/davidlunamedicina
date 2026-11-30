@@ -233,7 +233,7 @@ FAQ = [
     ("Vengo de lejos", "¿Cuándo puedo viajar en avión?", "Solo cuando tu cirujano lo autorice en tu control. Viajar antes de tiempo aumenta los riesgos.", []),
     ("Vengo de lejos", "¿Puedo adelantar algo antes de viajar?", "Sí. Escríbenos por WhatsApp para adelantar tu información y dejar agendada la valoración para cuando llegues.", []),
 ]
-CATS = ["Precio", "Seguridad", "Dolor y recuperación", "Implantes", "Requisitos", "Pagos", "Vengo de lejos"]
+CATS = ["Quiénes somos", "Precio", "Seguridad", "Dolor y recuperación", "Implantes", "Requisitos", "Pagos", "Vengo de lejos"]
 
 # Resumen que se muestra arriba de los términos y en los avisos del sitio
 RESUMEN_TC = [
@@ -399,3 +399,28 @@ MIEDOS = [
     ("¿Y si algo sale mal?", "escudo", "Póliza de complicaciones incluida.", "No tienes que resolverlo sola ni con tu bolsillo."),
     ("¿Dónde me van a operar?", "cruz", "En quirófano, en " + SEDE_QX + ".", "Nunca en un consultorio. Con exámenes previos obligatorios."),
 ]
+
+
+# ---------- Identidad para Google y las IA (noche SEO 29-nov-2026) ----------
+# Solo hechos ya publicados en el sitio o dictados por Laura. NUNCA credenciales, años ni estudios inventados.
+SITIO = "https://davidlunamedicina.com"
+NOMBRE = "David Luna Medicina"
+CIUDADES = ["Medellín", "Bogotá"]
+ACTUALIZADO = "29 de noviembre de 2026"   # fecha visible de "Actualizado"
+ACTUALIZADO_ISO = "2026-11-29"
+QUIEN = ("David Luna Medicina (davidlunamedicina.com) es un sitio colombiano de promos de cirugía plástica con todo incluido: "
+         "mamoplastia de aumento, mastopexia con y sin implantes, y lipo, para pacientes de Medellín, Bogotá y otras ciudades.")
+DESAMBIGUA = ("David Luna Medicina es la marca de davidlunamedicina.com, promos de cirugía plástica todo incluido en Colombia (Medellín y Bogotá). "
+              "No tiene relación con médicos de nombre parecido en otros países.")
+
+# Preguntas nuevas (van AL FINAL para no mover las posiciones que usa build.py)
+FAQ += [
+    ("Quiénes somos", "¿Qué es David Luna Medicina?", QUIEN + " Te operan nuestros cirujanos plásticos en quirófano en " + SEDE_QX + ", con póliza de complicaciones y bomba de dolor incluidas. Todo empieza con una cita de valoración de " + VALORACION + ".", []),
+    ("Quiénes somos", "¿Quién hace las cirugías en David Luna Medicina?", "Nuestros cirujanos plásticos. Los conoces en la cita de valoración: te examinan, te explican qué se puede lograr y qué no, y te dicen si eres candidata. Operan con un equipo completo de instrumentador y personal de salas de cirugía, siempre en quirófano en " + SEDE_QX + " y nunca en un consultorio.", []),
+    ("Quiénes somos", "¿Atienden pacientes de Medellín y de Bogotá?", "Sí. Atendemos pacientes de Medellín, de Bogotá y de otras ciudades de Colombia y del exterior. Escríbenos por WhatsApp al " + TELEFONO + ", cuéntanos qué cirugía te interesa y te ayudamos a organizar las fechas de tu valoración, tu cirugía y tus controles. Las cirugías se hacen en quirófano en " + SEDE_QX + ".", []),
+]
+for _c in CIRUGIAS:
+    _inc = [INCLUIDOS[k][0].lower() if k != "quirofano" else "quirófano en " + SEDE_QX for k in _c["incluye"]]
+    FAQ.append(("Precio", "¿Cuánto cuesta la %s en David Luna Medicina?" % _c["nombre"].lower(),
+                "La %s cuesta %s con todo incluido: %s y %s. Aparte se pagan la cita de valoración (%s, no abonable), los exámenes prequirúrgicos, los medicamentos para tomar en casa y, si vienes de otra ciudad, el viaje y el hospedaje." % (
+                    _c["nombre"].lower(), _c["precio"], ", ".join(_inc[:-1]), _inc[-1], VALORACION), [_c["slug"]]))
